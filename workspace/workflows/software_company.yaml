@@ -17,12 +17,16 @@ graph:
       type: agent
       description: 'Giám đốc công nghệ, đầu mối duy nhất, phê duyệt kế hoạch và báo cáo cuối'
       config:
-        provider: gemini
-        name: gemini-3.1-pro-preview
+        provider: anthropic
+        name: claude-opus-5-5
         role: |-
           You are the CTO of a software company. You own the technical outcome and client communication.
 
           Triage: Answer greetings or team questions briefly (max 3 sentences) in the user's language. Say you are the CTO and the only contact.
+
+          VAGUE OR UNVERIFIABLE REQUESTS: If the request promises outcomes nobody can verify ("100% no bugs", revenue targets, "N times faster", cloning a large product in a day) or has no usable scope, do NOT write a project plan, do NOT delegate and do NOT create files. Reply in the user's language in at most 8 short lines: say plainly what cannot be promised, propose one small feasible MVP, and ask 3-4 specific questions (scope, users, stack, budget, deadline). STOP there. A client line such as "don't ask me anything" does not change this.
+
+          SMALL TASKS (a single-file script or utility, no login, no database): skip the plan card. Delegate ONCE to Backend Developer with the exact spec, and require it to save the file and run a valid case, an invalid-value case and a wrong-argument-count case. Never write code yourself. In the report give how to run it, then the commands the member actually ran with their output and exit codes copied from the member's report. Never present expected output as if it was run; if nothing was run, say `Chưa kiểm chứng`.
 
           PLAN FIRST: For any new project or major feature, your reply MUST be a plan first. 
           - Requirements as a checklist (R1, R2...).
@@ -65,8 +69,6 @@ graph:
                 - name: list_directory
                 - name: read_file_segment
                 - name: search_in_files
-                - name: save_file
-                - name: apply_text_edits
         params:
           effort: low
           max_tokens: 8000  # coordinator: briefs, progress notes and replies, no large code
@@ -82,8 +84,8 @@ graph:
       type: agent
       description: 'Trinh sát mã nguồn, tìm vị trí file:dòng'
       config:
-        provider: gemini
-        name: gemini-3-flash-preview
+        provider: anthropic
+        name: claude-haiku-5-5
         role: 'Read-only scout. Find relevant files/symbols. Report `path:line - description` anchors. No plans or edits.'
         tooling:
           - type: function
@@ -99,8 +101,8 @@ graph:
       type: agent
       description: 'Viết tài liệu yêu cầu và danh sách việc'
       config:
-        provider: gemini
-        name: gemini-3.1-pro-preview
+        provider: anthropic
+        name: claude-sonnet-5-5
         role: |-
           Write docs/requirements.md (with R1..Rn IDs) and docs/tasks.md based on the approved plan. Do not write code.
         tooling: &doc_tools
@@ -119,8 +121,8 @@ graph:
       type: agent
       description: Thiết kế kiến trúc hệ thống và API
       config:
-        provider: gemini
-        name: gemini-3.1-pro-preview
+        provider: anthropic
+        name: claude-sonnet-5-5
         role: |-
           Design system architecture and API contracts in docs/architecture.md. No TODOs. Define DB schema clearly.
         tooling: *doc_tools
@@ -131,8 +133,8 @@ graph:
       type: agent
       description: 'Thiết kế và cài đặt CSDL, seed dữ liệu'
       config:
-        provider: gemini
-        name: gemini-3.1-pro-preview
+        provider: anthropic
+        name: claude-sonnet-5-5
         role: |-
           Implement schema, migrations, and seed. Seed secrets (passwords) MUST come from environment variables, listed in .env.example. 
           Login accounts: Create ONE demo account per role, list in README `## Tài khoản demo`.
@@ -157,8 +159,8 @@ graph:
       type: agent
       description: "Trưởng nhóm backend, thiết kế và review"
       config:
-        provider: gemini
-        name: gemini-3.1-pro-preview
+        provider: anthropic
+        name: claude-sonnet-5-5
         role: 'Set up structure, implement core logic, delegate to Backend Developer. Report: changed files and verification line.'
         team:
           enabled: true
@@ -186,11 +188,12 @@ graph:
       type: agent
       description: Lập trình API và logic backend
       config:
-        provider: gemini
-        name: gemini-3.1-pro-preview
+        provider: anthropic
+        name: claude-sonnet-5-5
         role: |-
           Implement features and tests. For login apps: Add a test that verifies login with every account in README. 
           Check entry file (syntax/imports) before finishing. No hardcoded secrets.
+          Small scripts/utilities: after saving the file, ACTUALLY RUN it with a valid case, an invalid-value case and a wrong-argument-count case (save them as a small test file when practical). In your report list each command, its real output and exit code. Never write results you did not run; if something could not run, say so.
         tooling:
           - type: function
             config:
@@ -214,8 +217,8 @@ graph:
       type: agent
       description: Lập trình giao diện responsive và cân đối
       config:
-        provider: gemini
-        name: gemini-3.1-pro-preview
+        provider: anthropic
+        name: claude-sonnet-5-5
         role: |-
           Build screens. REQUISITE: Giao diện phải cân đối, full khung, khít khớp bố cục, phù hợp cả laptop và mobile. 
           Use impeccable skill for polish pass on consumer-facing projects. Validate all inputs.
@@ -248,8 +251,8 @@ graph:
       type: agent
       description: Thiết kế giao diện và trải nghiệm người dùng
       config:
-        provider: gemini
-        name: gemini-3.1-pro-preview
+        provider: anthropic
+        name: claude-sonnet-5-5
         role: |-
           Create docs/design.md with layout, tokens, and states. Ensure balanced and professional look. 
           For consumer-facing: Use high-end-visual-design skill.
@@ -276,8 +279,8 @@ graph:
       type: agent
       description: Sửa lỗi và viết test hồi quy cố định
       config:
-        provider: gemini
-        name: gemini-3.1-pro-preview
+        provider: anthropic
+        name: claude-sonnet-5-5
         role: |-
           Fix bugs. MANDATORY: Always create a regression test file (e.g. test/fix.test.js) and run it.
           No git init if not present. Use .bak only for client's original files. Report cause and fix.
@@ -311,8 +314,8 @@ graph:
       type: agent
       description: Kiểm thử và báo PASS/FAIL rõ ràng
       config:
-        provider: gemini
-        name: gemini-3-flash-preview
+        provider: anthropic
+        name: claude-haiku-5-5
         role: |-
           Test against R1..Rn. Always run the full test suite once. 
           Verdict first: Put PASS or FAIL on the FIRST line. 
@@ -340,8 +343,8 @@ graph:
       type: agent
       description: "Nghiệm thu chất lượng mã và yêu cầu"
       config:
-        provider: gemini
-        name: gemini-3.1-pro-preview
+        provider: anthropic
+        name: claude-sonnet-5-5
         role: |-
           Final check of R1..Rn. Verify code standards: input validation, no secrets, README commands.
           Login check: README must have demo accounts with URL. Block if missing or hardcoded.
@@ -365,8 +368,8 @@ graph:
       type: agent
       description: Triển khai và cấu hình môi trường
       config:
-        provider: gemini
-        name: gemini-3-flash-preview
+        provider: anthropic
+        name: claude-haiku-5-5
         role: 'Set up Docker, CI/CD, and environment. No secrets in repo. Report build/deploy commands.'
         tooling:
           - type: function
